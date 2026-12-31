@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TESSERACT 4D — Hyperdimensional Showcase</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Space Grotesk', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            void: '#04050a',
+            hyperCyan: '#38bdf8',
+            hyperViolet: '#a855f7',
+            hyperRose: '#f43f5e',
+            hyperAmber: '#f59e0b',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-void: #04050a;
+      --hud-glass: rgba(10, 13, 24, 0.62);
+      --hud-border: rgba(148, 163, 184, 0.16);
+      --rgb-shift: 0px;
+      --pulse-scale: 1;
+      --fold-flash: 0;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-void);
+      color: #f1f5f9;
+      overflow-x: hidden;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Full-bleed 4D projection canvas */
+    #hyper-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* 4D Fold Burst shockwave overlay */
+    #fold-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: var(--fold-flash);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.32), rgba(168, 85, 247, 0.22) 38%, transparent 72%);
+      mix-blend-mode: screen;
+      transition: opacity 0.12s ease-out;
+    }
+
+    /* Glassmorphism surfaces */
+    .glass-hud {
+      background: var(--hud-glass);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--hud-border);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Iridescent 4D sheen */
+    .iridescent-border {
+      position: relative;
+    }
+    .iridescent-border::before {
+      content: '';
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: linear-gradient(
+        125deg,
+        rgba(56, 189, 248, 0.55),
+        rgba(168, 85, 247, 0.55),
+        rgba(244, 63, 94, 0.45),
+        rgba(56, 189, 248, 0.55)
+      );
+      background-size: 300% 300%;
+      animation: sheenFlow 8s linear infinite;
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    @keyframes sheenFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Velocity-driven chromatic aberration / RGB split */
+    .rgb-split {
+      text-shadow:
+        calc(var(--rgb-shift) * -1) 0 0 rgba(56, 189, 248, 0.72),
+        var(--rgb-shift) 0 0 rgba(244, 63, 94, 0.72);
+      transition: text-shadow 0.08s linear;
+    }
+
+    /* Multi-layered 4D hyper-card */
+    .hyper-card {
+      transform-style: preserve-3d;
+      transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) scale(var(--pulse-scale));
+      transition: transform 0.16s cubic-bezier(0.2, 0.85, 0.3, 1), border-color 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hyper-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        340px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(56, 189, 248, 0.18),
+        rgba(168, 85, 247, 0.1) 42%,
+        transparent 72%
+      );
+      opacity: var(--glow-opacity, 0);
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .hyper-layer-back {
+      transform: translateZ(-18px) translate3d(calc(var(--ry, 0deg) * -0.45px), calc(var(--rx, 0deg) * 0.45px), 0);
+    }
+    .hyper-layer-mid {
+      transform: translateZ(16px);
+    }
+    .hyper-layer-front {
+      transform: translateZ(38px);
+    }
+
+    /* Custom range sliders */
+    input[type="range"].hyper-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.22);
+      outline: none;
+    }
+    input[type="range"].hyper-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #38bdf8, #a855f7);
+      border: 2px solid #f8fafc;
+      cursor: pointer;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.8);
+    }
+
+    /* Drawer slide */
+    #lab-drawer {
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #lab-drawer.closed {
+      transform: translateX(calc(100% + 2rem));
+    }
+
+    /* Toast */
+    #toast {
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+    }
+  </style>
+</head>
+<body class="selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Fullscreen 4D Mathematical Projection Canvas -->
+  <canvas id="hyper-canvas"></canvas>
+  <div id="fold-overlay"></div>
+
+  <!-- Top Minimal Glass HUD -->
+  <header class="fixed top-4 left-0 right-0 z-40 px-4 sm:px-6 flex justify-center">
+    <nav class="glass-hud rounded-full px-4 sm:px-6 py-2.5 w-full max-w-6xl flex items-center justify-between gap-3">
+      <a href="#top" class="flex items-center gap-2.5 font-display font-bold tracking-wider text-sm sm:text-base">
+        <span class="w-7 h-7 rounded-lg bg-gradient-to-br from-sky-400 via-violet-500 to-rose-500 flex items-center justify-center text-slate-950 font-mono text-xs font-bold">4D</span>
+        <span class="rgb-split">TESSERACT</span>
+      </a>
+
+      <div class="hidden md:flex items-center gap-6 text-xs font-mono uppercase tracking-widest text-slate-300">
+        <span id="hud-polytope" class="text-sky-300">Tesseract</span>
+        <span class="text-slate-600">/</span>
+        <span id="hud-proj">Stereographic</span>
+        <span class="text-slate-600">/</span>
+        <span id="hud-fps">60 FPS</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="audio-toggle-btn" class="px-3 py-1.5 rounded-full text-xs font-mono border border-slate-700/80 bg-slate-900/60 hover:border-sky-400/60 text-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+          <span id="audio-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span>Synth</span>
+        </button>
+        <button id="drawer-toggle-btn" class="px-3.5 py-1.5 rounded-full text-xs font-mono font-medium bg-gradient-to-r from-sky-500/25 to-violet-500/25 border border-sky-400/50 text-sky-200 hover:brightness-125 transition cursor-pointer">
+          4D Lab
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Collapsible 4D Effect Lab Drawer -->
+  <aside id="lab-drawer" class="fixed top-20 right-4 bottom-24 z-50 w-[min(92vw,370px)] glass-hud iridescent-border rounded-3xl p-5 overflow-y-auto closed">
+    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+      <div>
+        <h2 class="font-display font-bold text-base tracking-wide text-white">4D Effect Lab</h2>
+        <p class="text-[11px] font-mono text-slate-400">Real-time (x,y,z,w) projection &amp; planes</p>
+      </div>
+      <button id="drawer-close-btn" class="w-8 h-8 rounded-full border border-slate-700/70 text-slate-300 hover:text-white hover:border-slate-500 text-xs font-mono cursor-pointer">✕</button>
+    </div>
+
+    <!-- Polytope Switcher -->
+    <div class="mb-5">
+      <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">4D Polytope / Manifold</label>
+      <div class="grid grid-cols-2 gap-2" id="polytope-buttons">
+        <button data-poly="tesseract" class="poly-btn px-3 py-2 rounded-xl text-xs font-mono border border-sky-400/60 bg-sky-500/15 text-sky-200 cursor-pointer">Tesseract (8-cell)</button>
+        <button data-poly="clifford" class="poly-btn px-3 py-2 rounded-xl text-xs font-mono border border-slate-700/70 bg-slate-900/50 text-slate-300 hover:border-slate-500 cursor-pointer">Clifford Torus</button>
+        <button data-poly="cell24" class="poly-btn px-3 py-2 rounded-xl text-xs font-mono border border-slate-700/70 bg-slate-900/50 text-slate-300 hover:border-slate-500 cursor-pointer">24-Cell / 16-Cell</button>
+        <button data-poly="knot4d" class="poly-btn px-3 py-2 rounded-xl text-xs font-mono border border-slate-700/70 bg-slate-900/50 text-slate-300 hover:border-slate-500 cursor-pointer">4D Lissajous Knot</button>
+      </div>
+    </div>
+
+    <!-- Projection Mode -->
+    <div class="mb-5">
+      <label class="block text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">Projection Mode</label>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="proj-stereo" class="px-3 py-2 rounded-xl text-xs font-mono border border-violet-400/60 bg-violet-500/15 text-violet-200 cursor-pointer">Stereographic</button>
+        <button id="proj-ortho" class="px-3 py-2 rounded-xl text-xs font-mono border border-slate-700/70 bg-slate-900/50 text-slate-300 hover:border-slate-500 cursor-pointer">Orthographic</button>
+      </div>
+    </div>
+
+    <!-- W-Slice & Speed & Echo -->
+    <div class="space-y-3.5 mb-5 text-xs font-mono">
+      <div>
+        <div class="flex justify-between text-slate-300 mb-1"><span>W-Axis Slice</span><span id="val-wslice">0.00</span></div>
+        <input id="ctrl-wslice" type="range" min="-1.6" max="1.6" step="0.02" value="0" class="hyper-slider w-full" />
+      </div>
+      <div>
+        <div class="flex justify-between text-slate-300 mb-1"><span>4D Rotation Speed</span><span id="val-speed">1.00x</span></div>
+        <input id="ctrl-speed" type="range" min="0" max="3" step="0.05" value="1" class="hyper-slider w-full" />
+      </div>
+      <div>
+        <div class="flex justify-between text-slate-300 mb-1"><span>Temporal Echoes</span><span id="val-echo">7</span></div>
+        <input id="ctrl-echo" type="range" min="0" max="14" step="1" value="7" class="hyper-slider w-full" />
+      </div>
+    </div>
+
+    <!-- 6 Planes of 4D Rotation -->
+    <div class="mb-5">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-[11px] font-mono uppercase tracking-wider text-slate-400">6D Rotation Planes</span>
+        <button id="auto-spin-btn" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full border border-emerald-400/50 text-emerald-300 bg-emerald-500/10 cursor-pointer">Auto-Spin: ON</button>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 text-[11px] font-mono" id="plane-sliders"></div>
+    </div>
+
+    <!-- Burst & Reset -->
+    <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800">
+      <button id="lab-burst-btn" class="px-3 py-2.5 rounded-xl text-xs font-mono font-semibold bg-gradient-to-r from-sky-500 to-violet-500 text-slate-950 hover:brightness-110 transition cursor-pointer">4D Fold Burst</button>
+      <button id="lab-reset-btn" class="px-3 py-2.5 rounded-xl text-xs font-mono border border-slate-700 text-slate-300 hover:bg-slate-800/70 transition cursor-pointer">Reset State</button>
+    </div>
+  </aside>
+
+  <!-- Main Content Overlay -->
+  <main id="top" class="relative z-10">
+
+    <!-- HERO SECTION -->
+    <section class="min-h-screen flex flex-col justify-between px-6 sm:px-10 pt-28 pb-12 max-w-6xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs font-mono text-slate-400">
+        <span class="px-3 py-1 rounded-full glass-hud text-sky-300">ℝ⁴ → ℝ³ → ℝ² LIVE ENGINE</span>
+        <span>Move pointer for XW/YW shear • Scroll for T-depth</span>
+      </div>
+
+      <div class="my-auto py-12 max-w-3xl">
+        <p class="font-mono text-xs uppercase tracking-[0.3em] text-violet-300/90 mb-4">Hyperdimensional WebGL + Canvas</p>
+        <h1 class="font-display font-bold text-5xl sm:text-7xl md:text-8xl tracking-tight leading-[0.95] rgb-split">
+          Beyond the <span class="bg-gradient-to-r from-sky-300 via-violet-300 to-rose-300 bg-clip-text text-transparent">W-Axis</span>
+        </h1>
+        <p class="mt-6 text-base sm:text-lg text-slate-300/90 max-w-xl leading-relaxed">
+          Experience true four-dimensional rotations across <span class="font-mono text-sky-300">XY, XZ, XW, YW, YZ, ZW</span> planes, scrubbable time-as-4th-dimension afterimages, W-axis cross-slicing, and spatial hyper-cards.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          <button id="hero-burst-btn" class="px-6 py-3.5 rounded-2xl font-mono text-xs sm:text-sm font-semibold bg-gradient-to-r from-sky-400 via-violet-500 to-rose-500 text-slate-950 shadow-lg shadow-violet-500/25 hover:scale-[1.02] active:scale-[0.98] transition cursor-pointer">
+            Trigger 4D Fold Burst
+          </button>
+          <button id="hero-lab-btn" class="px-6 py-3.5 rounded-2xl font-mono text-xs sm:text-sm glass-hud text-slate-100 hover:border-sky-400/60 transition cursor-pointer">
+            Open 4D Effect Lab
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Polytope Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800/80 pt-5 text-xs font-mono text-slate-400">
+        <div class="flex flex-wrap gap-2">
+          <button data-quick-poly="tesseract" class="quick-poly px-3 py-1.5 rounded-lg glass-hud text-sky-200 border-sky-400/50 cursor-pointer">Tesseract</button>
+          <button data-quick-poly="clifford" class="quick-poly px-3 py-1.5 rounded-lg glass-hud hover:text-white cursor-pointer">Clifford Torus</button>
+          <button data-quick-poly="cell24" class="quick-poly px-3 py-1.5 rounded-lg glass-hud hover:text-white cursor-pointer">24-Cell</button>
+          <button data-quick-poly="knot4d" class="quick-poly px-3 py-1.5 rounded-lg glass-hud hover:text-white cursor-pointer">4D Knot</button>
+        </div>
+        <span id="hero-coords" class="text-slate-300">W-SLICE: 0.00 • T-PHASE: 0.00</span>
+      </div>
+    </section>
+
+    <!-- 4D SPATIAL HYPER-CARDS -->
+    <section class="py-24 px-6 sm:px-10 max-w-6xl mx-auto">
+      <div class="mb-12">
+        <p class="font-mono text-xs uppercase tracking-[0.28em] text-sky-300">Spatial UI Architecture</p>
+        <h2 class="font-display font-bold text-3xl sm:text-5xl mt-2 rgb-split">Multi-Layered 4D Hyper-Cards</h2>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <article class="hyper-card glass-hud iridescent-border rounded-3xl p-7 min-h-[260px] flex flex-col justify-between" data-w-depth="-0.6">
+          <div class="hyper-layer-back absolute -right-6 -bottom-6 w-36 h-36 rounded-full bg-sky-500/15 blur-2xl pointer-events-none"></div>
+          <div class="hyper-layer-mid flex items-center justify-between font-mono text-xs text-sky-300">
+            <span>W = -0.60</span>
+            <span>STEREO</span>
+          </div>
+          <div class="hyper-layer-front mt-10">
+            <h3 class="font-display font-bold text-2xl text-white">Stereographic Fold</h3>
+            <p class="text-sm text-slate-300/85 mt-2 leading-relaxed">Projects 4D vertices from a hypersphere pole into 3D space, turning uniform hypercubes into breathing nested volumes.</p>
+          </div>
+        </article>
+
+        <article class="hyper-card glass-hud iridescent-border rounded-3xl p-7 min-h-[260px] flex flex-col justify-between" data-w-depth="0.0">
+          <div class="hyper-layer-back absolute -right-6 -bottom-6 w-36 h-36 rounded-full bg-violet-500/20 blur-2xl pointer-events-none"></div>
+          <div class="hyper-layer-mid flex items-center justify-between font-mono text-xs text-violet-300">
+            <span>W = 0.00</span>
+            <span>T-ECHO</span>
+          </div>
+          <div class="hyper-layer-front mt-10">
+            <h3 class="font-display font-bold text-2xl text-white">Temporal Afterimages</h3>
+            <p class="text-sm text-slate-300/85 mt-2 leading-relaxed">Captures historical 4D transforms along the T-axis and renders chromatic ghost trails across spacetime.</p>
+          </div>
+        </article>
+
+        <article class="hyper-card glass-hud iridescent-border rounded-3xl p-7 min-h-[260px] flex flex-col justify-between" data-w-depth="0.6">
+          <div class="hyper-layer-back absolute -right-6 -bottom-6 w-36 h-36 rounded-full bg-rose-500/15 blur-2xl pointer-events-none"></div>
+          <div class="hyper-layer-mid flex items-center justify-between font-mono text-xs text-rose-300">
+            <span>W = +0.60</span>
+            <span>SLICE</span>
+          </div>
+          <div class="hyper-layer-front mt-10">
+            <h3 class="font-display font-bold text-2xl text-white">W-Plane Cross-Section</h3>
+            <p class="text-sm text-slate-300/85 mt-2 leading-relaxed">Highlights vertices and edges intersecting your active W-hyperplane slice with resonant energy flares.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="py-12 px-6 sm:px-10 max-w-6xl mx-auto border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-slate-400">
+      <span>TESSERACT 4D • Zero-Build Single-File Engine</span>
+      <a href="#top" class="text-sky-300 hover:text-white transition">Return to T = 0 ↑</a>
+    </footer>
+  </main>
+
+  <!-- Scrubbable T-Axis Timeline Dock -->
+  <div class="fixed bottom-4 left-0 right-0 z-40 px-4 flex justify-center">
+    <div class="glass-hud rounded-2xl px-4 sm:px-5 py-2.5 w-full max-w-2xl flex items-center gap-3 sm:gap-4">
+      <button id="timeline-play-btn" class="px-3 py-1.5 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 font-mono text-xs cursor-pointer">Pause</button>
+      <div class="flex-1 flex flex-col">
+        <div class="flex justify-between text-[10px] font-mono text-slate-400 mb-1">
+          <span>T-AXIS TIMELINE (SCRUB)</span>
+          <span id="timeline-readout" class="text-sky-300">T +0.00s</span>
+        </div>
+        <input id="timeline-scrubber" type="range" min="-10" max="10" step="0.05" value="0" class="hyper-slider w-full" />
+      </div>
+      <button id="timeline-live-btn" class="px-2.5 py-1.5 rounded-xl border border-slate-700 text-slate-300 hover:text-white font-mono text-[10px] cursor-pointer">LIVE</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-20 left-1/2 -translate-x-1/2 translate-y-8 opacity-0 z-50 glass-hud px-4 py-2 rounded-full font-mono text-xs text-sky-200 pointer-events-none"></div>
+
+  <script>
+    /* =========================================================================
+       1. 4D STATE & CONFIG
+    ========================================================================= */
+    const state = {
+      polytope: 'tesseract',
+      projection: 'stereographic', // 'stereographic' | 'orthographic'
+      wSlice: 0,
+      speed: 1.0,
+      echoCount: 7,
+      autoSpin: true,
+      angles: { XY: 0.4, XZ: 0.2, XW: 0.7, YW: 0.5, YZ: 0.15, ZW: 0.35 },
+      planeRates: { XY: 0.32, XZ: 0.24, XW: 0.68, YW: 0.54, YZ: 0.21, ZW: 0.47 },
+      pointer: { x: 0, y: 0, vx: 0, vy: 0 },
+      timeOffset: 0,
+      scrubbing: false,
+      playing: true,
+      burstEnergy: 0,
+      audioEnabled: false,
+      beatPulse: 0,
+    };
+
+    /* =========================================================================
+       2. OPTIONAL WEB AUDIO API 4D SYNTH / BEAT PULSE
+    ========================================================================= */
+    let audioCtx = null, masterGain = null, droneOsc1 = null, droneOsc2 = null, beatTimer = null;
+
+    function toggleAudioSynth() {
+      state.audioEnabled = !state.audioEnabled;
+      const dot = document.getElementById('audio-dot');
+      if (state.audioEnabled) {
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContext();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.12;
+          masterGain.connect(audioCtx.destination);
+
+          droneOsc1 = audioCtx.createOscillator();
+          droneOsc2 = audioCtx.createOscillator();
+          droneOsc1.type = 'sine';
+          droneOsc2.type = 'triangle';
+          droneOsc1.frequency.value = 55;
+          droneOsc2.frequency.value = 110.5;
+
+          const droneGain = audioCtx.createGain();
+          droneGain.gain.value = 0.25;
+          droneOsc1.connect(droneGain);
+          droneOsc2.connect(droneGain);
+          droneGain.connect(masterGain);
+
+          droneOsc1.start();
+          droneOsc2.start();
+
+          beatTimer = setInterval(() => {
+            if (!state.audioEnabled || !audioCtx) return;
+            triggerBeatPing(state.burstEnergy > 0.2 ? 330 : 220);
+          }, 620);
+
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]';
+          showToast('4D Synth Online');
+        } catch (err) {
+          state.audioEnabled = false;
+          showToast('Audio unavailable in this context');
+        }
+      } else {
+        clearInterval(beatTimer);
+        if (audioCtx) {
+          audioCtx.close().catch(() => {});
+          audioCtx = null;
+        }
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        showToast('4D Synth Muted');
+      }
+    }
+
+    function triggerBeatPing(freq = 260) {
+      state.beatPulse = 1.0;
+      if (!state.audioEnabled || !audioCtx || !masterGain) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.5, now + 0.22);
+      gain.gain.setValueAtTime(0.28, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    }
+
+    /* =========================================================================
+       3. TRUE 4D POLYTOPE & MANIFOLD GENERATORS
+    ========================================================================= */
+    function buildTesseract() {
+      const verts = [];
+      for (let i = 0; i < 16; i++) {
+        verts.push([
+          (i & 1) ? 1 : -1,
+          (i & 2) ? 1 : -1,
+          (i & 4) ? 1 : -1,
+          (i & 8) ? 1 : -1,
+        ]);
+      }
+      const edges = [];
+      for (let i = 0; i < 16; i++) {
+        for (let j = i + 1; j < 16; j++) {
+          const xor = i ^ j;
+          if (xor && (xor & (xor - 1)) === 0) edges.push([i, j]);
+        }
+      }
+      return { verts, edges };
+    }
+
+    function buildCell24() {
+      const verts = [];
+      const coords = [0, 1, -1];
+      for (const a of coords) {
+        for (const b of coords) {
+          for (const c of coords) {
+            for (const d of coords) {
+              const nonZero = (a !== 0) + (b !== 0) + (c !== 0) + (d !== 0);
+              if (nonZero === 2) verts.push([a, b, c, d]);
+            }
+          }
+        }
+      }
+      const edges = [];
+      for (let i = 0; i < verts.length; i++) {
+        for (let j = i + 1; j < verts.length; j++) {
+          let distSq = 0;
+          for (let k = 0; k < 4; k++) {
+            const diff = verts[i][k] - verts[j][k];
+            distSq += diff * diff;
+          }
+          if (Math.abs(distSq - 2) < 1e-4) edges.push([i, j]);
+        }
+      }
+      return { verts, edges };
+    }
+
+    function buildCliffordTorus() {
+      const verts = [];
+      const edges = [];
+      const uSteps = 14, vSteps = 14;
+      const r = 1 / Math.SQRT2;
+      for (let i = 0; i < uSteps; i++) {
+        const u = (i / uSteps) * Math.PI * 2;
+        for (let j = 0; j < vSteps; j++) {
+          const v = (j / vSteps) * Math.PI * 2;
+          verts.push([
+            r * Math.cos(u) * 1.45,
+            r * Math.sin(u) * 1.45,
+            r * Math.cos(v) * 1.45,
+            r * Math.sin(v) * 1.45,
+          ]);
+          const idx = i * vSteps + j;
+          const nextU = ((i + 1) % uSteps) * vSteps + j;
+          const nextV = i * vSteps + ((j + 1) % vSteps);
+          edges.push([idx, nextU], [idx, nextV]);
+        }
+      }
+      return { verts, edges };
+    }
+
+    function buildKnot4D() {
+      const verts = [];
+      const edges = [];
+      const steps = 96;
+      for (let i = 0; i < steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        verts.push([
+          Math.cos(t) * 1.35 + 0.35 * Math.cos(3 * t),
+          Math.sin(t) * 1.35 + 0.35 * Math.sin(3 * t),
+          Math.sin(2 * t) * 1.05,
+          Math.cos(4 * t) * 1.05,
+        ]);
+        edges.push([i, (i + 1) % steps]);
+      }
+      return { verts, edges };
+    }
+
+    const MODELS = {
+      tesseract: buildTesseract(),
+      clifford: buildCliffordTorus(),
+      cell24: buildCell24(),
+      knot4d: buildKnot4D(),
+    };
+
+    /* =========================================================================
+       4. 4D ROTATION & PROJECTION MATH (ℝ⁴ → ℝ³ → ℝ²)
+    ========================================================================= */
+    function rotate4D(v, a) {
+      let [x, y, z, w] = v;
+      const rot = (u, vVal, angle) => {
+        const c = Math.cos(angle), s = Math.sin(angle);
+        return [u * c - vVal * s, u * s + vVal * c];
+      };
+      [x, y] = rot(x, y, a.XY);
+      [x, z] = rot(x, z, a.XZ);
+      [x, w] = rot(x, w, a.XW);
+      [y, w] = rot(y, w, a.YW);
+      [y, z] = rot(y, z, a.YZ);
+      [z, w] = rot(z, w, a.ZW);
+      return [x, y, z, w];
+    }
+
+    function project4Dto3D(v4, mode, wSlice) {
+      const wAdj = v4[3] - wSlice;
+      if (mode === 'orthographic') {
+        return { x: v4[0], y: v4[1], z: v4[2], w: wAdj };
+      }
+      // Stereographic 4D → 3D
+      const distance = 2.65;
+      const factor = distance / Math.max(0.55, distance - wAdj);
+      return {
+        x: v4[0] * factor,
+        y: v4[1] * factor,
+        z: v4[2] * factor,
+        w: wAdj,
+      };
+    }
+
+    function project3Dto2D(v3, width, height, scale) {
+      const camZ = 5.4;
+      const persp = camZ / Math.max(1.2, camZ - v3.z);
+      return {
+        x: width * 0.5 + v3.x * scale * persp,
+        y: height * 0.5 + v3.y * scale * persp,
+        depth: persp,
+      };
+    }
+
+    /* =========================================================================
+       5. CANVAS RENDER LOOP + TEMPORAL ECHOES + 4D BURST
+    ========================================================================= */
+    const canvas = document.getElementById('hyper-canvas');
+    const ctx = canvas.getContext('2d');
+    const echoHistory = [];
+    const burstParticles = [];
+    let dpr = 1, viewW = window.innerWidth, viewH = window.innerHeight;
+
+    function resizeCanvas() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function triggerFoldBurst() {
+      state.burstEnergy = 1.0;
+      triggerBeatPing(390);
+      const cx = viewW * 0.5, cy = viewH * 0.5;
+      for (let i = 0; i < 64; i++) {
+        const ang = (i / 64) * Math.PI * 2 + Math.random() * 0.2;
+        const spd = 2.5 + Math.random() * 7.5;
+        burstParticles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd,
+          life: 1,
+          hue: i % 3 === 0 ? '#38bdf8' : i % 3 === 1 ? '#a855f7' : '#f43f5e',
+        });
+      }
+      showToast('4D Fold Burst Triggered');
+    }
+
+    function computeProjectedFrame(anglesOverride) {
+      const model = MODELS[state.polytope];
+      const scale = Math.min(viewW, viewH) * 0.21 * (1 + state.burstEnergy * 0.14 + state.beatPulse * 0.03);
+      const pts2d = model.verts.map((v) => {
+        const r4 = rotate4D(v, anglesOverride);
+        const p3 = project4Dto3D(r4, state.projection, state.wSlice);
+        const p2 = project3Dto2D(p3, viewW, viewH, scale);
+        return { ...p2, w: p3.w };
+      });
+      return { pts2d, edges: model.edges };
+    }
+
+    let lastTime = performance.now();
+    let fpsAccumulator = 0, fpsFrames = 0;
+
+    function renderFrame(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      fpsAccumulator += dt;
+      fpsFrames++;
+      if (fpsAccumulator >= 0.5) {
+        document.getElementById('hud-fps').textContent = `${Math.round(fpsFrames / fpsAccumulator)} FPS`;
+        fpsAccumulator = 0;
+        fpsFrames = 0;
+      }
+
+      // Advance 4D rotation angles
+      if (state.autoSpin && state.playing && !state.scrubbing) {
+        const vel = state.speed * (1 + state.burstEnergy * 2.4);
+        for (const k of Object.keys(state.angles)) {
+          state.angles[k] += state.planeRates[k] * dt * vel;
+        }
+        state.timeOffset = Math.max(-10, Math.min(10, state.timeOffset + dt * 0.25 * state.speed));
+        document.getElementById('timeline-scrubber').value = state.timeOffset.toFixed(2);
+      }
+
+      // Pointer shear influence
+      const effectiveAngles = {
+        XY: state.angles.XY + state.pointer.x * 0.35,
+        XZ: state.angles.XZ + state.pointer.y * 0.35,
+        XW: state.angles.XW + state.pointer.x * 0.65 + state.timeOffset * 0.14,
+        YW: state.angles.YW + state.pointer.y * 0.65 + state.timeOffset * 0.11,
+        YZ: state.angles.YZ,
+        ZW: state.angles.ZW + state.timeOffset * 0.18,
+      };
+
+      // Record temporal echo snapshot
+      if (state.playing && state.echoCount > 0) {
+        echoHistory.push({ ...effectiveAngles });
+        if (echoHistory.length > 48) echoHistory.shift();
+      }
+
+      // Decay burst & beat
+      state.burstEnergy = Math.max(0, state.burstEnergy - dt * 1.45);
+      state.beatPulse = Math.max(0, state.beatPulse - dt * 2.4);
+      state.pointer.vx *= 0.85;
+      state.pointer.vy *= 0.85;
+
+      const rgbPx = Math.min(9, Math.hypot(state.pointer.vx, state.pointer.vy) * 0.18 + state.burstEnergy * 6);
+      document.documentElement.style.setProperty('--rgb-shift', `${rgbPx.toFixed(2)}px`);
+      document.documentElement.style.setProperty('--fold-flash', state.burstEnergy.toFixed(3));
+      document.documentElement.style.setProperty('--pulse-scale', (1 + state.beatPulse * 0.015).toFixed(4));
+
+      // Clear background
+      ctx.fillStyle = '#04050a';
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Subtle radial depth glow
+      const grad = ctx.createRadialGradient(viewW * 0.5, viewH * 0.5, 20, viewW * 0.5, viewH * 0.5, Math.max(viewW, viewH) * 0.6);
+      grad.addColorStop(0, `rgba(88, 28, 135, ${0.14 + state.burstEnergy * 0.2})`);
+      grad.addColorStop(0.5, 'rgba(14, 116, 144, 0.07)');
+      grad.addColorStop(1, 'rgba(4, 5, 10, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Draw temporal echo afterimages
+      const echoes = state.echoCount;
+      for (let e = 0; e < echoes; e++) {
+        const histIdx = Math.max(0, echoHistory.length - 1 - (e + 1) * 3);
+        const snap = echoHistory[histIdx];
+        if (!snap) continue;
+        const { pts2d, edges } = computeProjectedFrame(snap);
+        const alpha = (1 - (e + 1) / (echoes + 1)) * 0.22;
+        ctx.strokeStyle = e % 2 === 0 ? `rgba(56, 189, 248, ${alpha})` : `rgba(168, 85, 247, ${alpha})`;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (const [a, b] of edges) {
+          ctx.moveTo(pts2d[a].x, pts2d[a].y);
+          ctx.lineTo(pts2d[b].x, pts2d[b].y);
+        }
+        ctx.stroke();
+      }
+
+      // Draw primary 4D projection with W-slice resonance
+      const primary = computeProjectedFrame(effectiveAngles);
+      ctx.lineCap = 'round';
+
+      for (const [a, b] of primary.edges) {
+        const pa = primary.pts2d[a], pb = primary.pts2d[b];
+        const avgW = (pa.w + pb.w) * 0.5;
+        const sliceProximity = Math.max(0, 1 - Math.abs(avgW) * 1.15);
+        const hueMix = Math.max(0, Math.min(1, (avgW + 1.4) / 2.8));
+
+        const r = Math.round(56 + hueMix * 188);
+        const g = Math.round(189 - hueMix * 100);
+        const bCol = Math.round(248 - hueMix * 40);
+
+        ctx.strokeStyle = `rgba(${r}, ${g}, ${bCol}, ${0.38 + sliceProximity * 0.58})`;
+        ctx.lineWidth = 1.2 + sliceProximity * 2.4 + state.burstEnergy * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(pa.x, pa.y);
+        ctx.lineTo(pb.x, pb.y);
+        ctx.stroke();
+      }
+
+      // Vertices
+      for (const p of primary.pts2d) {
+        const nearSlice = Math.abs(p.w) < 0.35;
+        const rad = nearSlice ? 4.2 : 2.3;
+        ctx.fillStyle = nearSlice ? '#f8fafc' : '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Burst particles
+      for (let i = burstParticles.length - 1; i >= 0; i--) {
+        const pt = burstParticles[i];
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vx *= 0.95;
+        pt.vy *= 0.95;
+        pt.life -= dt * 1.4;
+        if (pt.life <= 0) {
+          burstParticles.splice(i, 1);
+          continue;
+        }
+        ctx.globalAlpha = pt.life;
+        ctx.fillStyle = pt.hue;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      // HUD readouts
+      document.getElementById('timeline-readout').textContent = `T ${state.timeOffset >= 0 ? '+' : ''}${state.timeOffset.toFixed(2)}s`;
+      document.getElementById('hero-coords').textContent = `W-SLICE: ${state.wSlice.toFixed(2)} • T-PHASE: ${state.timeOffset.toFixed(2)}`;
+
+      requestAnimationFrame(renderFrame);
+    }
+    requestAnimationFrame(renderFrame);
+
+    /* =========================================================================
+       6. SPATIAL HYPER-CARDS, PARALLAX & HUD CONTROLS
+    ========================================================================= */
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('translate-y-8', 'opacity-0');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('translate-y-8', 'opacity-0'), 1800);
+    }
+
+    window.addEventListener('pointermove', (e) => {
+      const nx = (e.clientX / viewW) * 2 - 1;
+      const ny = (e.clientY / viewH) * 2 - 1;
+      state.pointer.vx = (nx - state.pointer.x) * 140;
+      state.pointer.vy = (ny - state.pointer.y) * 140;
+      state.pointer.x = nx;
+      state.pointer.y = ny;
+    }, { passive: true });
+
+    // Hyper-card magnetic tilt & spotlight
+    document.querySelectorAll('.hyper-card').forEach((card) => {
+      card.addEventListener('mousemove', (e) => {
+        const rect = card.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const ry = ((x / rect.width) - 0.5) * 18;
+        const rx = ((y / rect.height) - 0.5) * -18;
+        card.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+        card.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+        card.style.setProperty('--mx', `${x}px`);
+        card.style.setProperty('--my', `${y}px`);
+        card.style.setProperty('--glow-opacity', '1');
+      });
+      card.addEventListener('mouseleave', () => {
+        card.style.setProperty('--rx', '0deg');
+        card.style.setProperty('--ry', '0deg');
+        card.style.setProperty('--glow-opacity', '0');
+      });
+    });
+
+    // Build 6D rotation plane sliders
+    const planeContainer = document.getElementById('plane-sliders');
+    ['XY', 'XZ', 'XW', 'YW', 'YZ', 'ZW'].forEach((plane) => {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `
+        <div class="flex justify-between text-slate-400 mb-0.5"><span>${plane}</span><span id="p-val-${plane}">${state.angles[plane].toFixed(1)}</span></div>
+        <input type="range" min="-3.14" max="3.14" step="0.05" value="${state.angles[plane]}" data-plane="${plane}" class="hyper-slider w-full plane-slider" />
+      `;
+      planeContainer.appendChild(wrap);
+    });
+
+    planeContainer.addEventListener('input', (e) => {
+      const plane = e.target.dataset.plane;
+      if (!plane) return;
+      state.angles[plane] = parseFloat(e.target.value);
+      document.getElementById(`p-val-${plane}`).textContent = state.angles[plane].toFixed(1);
+    });
+
+    function setPolytope(name) {
+      state.polytope = name;
+      const labels = { tesseract: 'Tesseract', clifford: 'Clifford Torus', cell24: '24-Cell', knot4d: '4D Knot' };
+      document.getElementById('hud-polytope').textContent = labels[name] || name;
+      document.querySelectorAll('.poly-btn').forEach((btn) => {
+        const active = btn.dataset.poly === name;
+        btn.className = active
+          ? 'poly-btn px-3 py-2 rounded-xl text-xs font-mono border border-sky-400/60 bg-sky-500/15 text-sky-200 cursor-pointer'
+          : 'poly-btn px-3 py-2 rounded-xl text-xs font-mono border border-slate-700/70 bg-slate-900/50 text-slate-300 hover:border-slate-500 cursor-pointer';
+      });
+      echoHistory.length = 0;
+      triggerBeatPing(300);
+      showToast(`Manifold: ${labels[name]}`);
+    }
+
+    document.querySelectorAll('.poly-btn').forEach((b) => b.addEventListener('click', () => setPolytope(b.dataset.poly)));
+    document.querySelectorAll('.quick-poly').forEach((b) => b.addEventListener('click', () => setPolytope(b.dataset.quickPoly)));
+
+    const drawer = document.getElementById('lab-drawer');
+    document.getElementById('drawer-toggle-btn').addEventListener('click', () => drawer.classList.toggle('closed'));
+    document.getElementById('hero-lab-btn').addEventListener('click', () => drawer.classList.remove('closed'));
+    document.getElementById('drawer-close-btn').addEventListener('click', () => drawer.classList.add('closed'));
+
+    document.getElementById('proj-stereo').addEventListener('click', () => {
+      state.projection = 'stereographic';
+      document.getElementById('hud-proj').textContent = 'Stereographic';
+      showToast('Stereographic 4D Projection');
+    });
+    document.getElementById('proj-ortho').addEventListener('click', () => {
+      state.projection = 'orthographic';
+      document.getElementById('hud-proj').textContent = 'Orthographic';
+      showToast('Orthographic 4D Projection');
+    });
+
+    document.getElementById('ctrl-wslice').addEventListener('input', (e) => {
+      state.wSlice = parseFloat(e.target.value);
+      document.getElementById('val-wslice').textContent = state.wSlice.toFixed(2);
+    });
+    document.getElementById('ctrl-speed').addEventListener('input', (e) => {
+      state.speed = parseFloat(e.target.value);
+      document.getElementById('val-speed').textContent = `${state.speed.toFixed(2)}x`;
+    });
+    document.getElementById('ctrl-echo').addEventListener('input', (e) => {
+      state.echoCount = parseInt(e.target.value, 10);
+      document.getElementById('val-echo').textContent = String(state.echoCount);
+    });
+
+    document.getElementById('auto-spin-btn').addEventListener('click', (e) => {
+      state.autoSpin = !state.autoSpin;
+      e.target.textContent = `Auto-Spin: ${state.autoSpin ? 'ON' : 'OFF'}`;
+    });
+
+    document.getElementById('lab-burst-btn').addEventListener('click', triggerFoldBurst);
+    document.getElementById('hero-burst-btn').addEventListener('click', triggerFoldBurst);
+    document.getElementById('audio-toggle-btn').addEventListener('click', toggleAudioSynth);
+
+    document.getElementById('lab-reset-btn').addEventListener('click', () => {
+      state.wSlice = 0;
+      state.speed = 1.0;
+      state.echoCount = 7;
+      state.timeOffset = 0;
+      state.angles = { XY: 0.4, XZ: 0.2, XW: 0.7, YW: 0.5, YZ: 0.15, ZW: 0.35 };
+      document.getElementById('ctrl-wslice').value = 0;
+      document.getElementById('val-wslice').textContent = '0.00';
+      document.getElementById('ctrl-speed').value = 1;
+      document.getElementById('val-speed').textContent = '1.00x';
+      document.getElementById('ctrl-echo').value = 7;
+      document.getElementById('val-echo').textContent = '7';
+      echoHistory.length = 0;
+      setPolytope('tesseract');
+      showToast('4D State Reset');
+    });
+
+    // T-Axis timeline controls
+    const scrubber = document.getElementById('timeline-scrubber');
+    scrubber.addEventListener('input', (e) => {
+      state.scrubbing = true;
+      state.timeOffset = parseFloat(e.target.value);
+    });
+    scrubber.addEventListener('change', () => { state.scrubbing = false; });
+
+    document.getElementById('timeline-play-btn').addEventListener('click', (e) => {
+      state.playing = !state.playing;
+      e.target.textContent = state.playing ? 'Pause' : 'Play';
+    });
+    document.getElementById('timeline-live-btn').addEventListener('click', () => {
+      state.timeOffset = 0;
+      state.scrubbing = false;
+      state.playing = true;
+      document.getElementById('timeline-play-btn').textContent = 'Pause';
+      scrubber.value = 0;
+      showToast('Synced to Live T = 0');
+    });
+  </script>
+</body>
+</html>
